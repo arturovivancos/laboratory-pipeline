@@ -1,0 +1,73 @@
+Pull request #42: "cupones"
+Autor: un companero del equipo        Rama: cupones -> main
+Descripcion: Anado los cupones de descuento. Funciona en mi equipo.
+
+Las lineas que empiezan por "+" son codigo nuevo. Revise el cambio ANTES de aceptarlo.
+
+--- a/tienda/config.py
++++ b/tienda/config.py
+@@ -15,6 +15,9 @@ class Config:
+     # Claves
+     CLAVE_INTERNA = "tienda-clave-interna-2026"
+
++    # Pasarela de pagos
++    CLAVE_PASARELA = "pagos-tienda-2026"
++
+     # Catalogo
+     PRODUCTOS_POR_PAGINA = 20
+
+--- a/tienda/__init__.py
++++ b/tienda/__init__.py
+@@ -9,7 +9,7 @@ from .config import Config
+ from .db import iniciar_bd
+ from .errores import registrar_errores
+-from .rutas import admin, pedidos, productos, sesion, usuarios, utilidades
++from .rutas import admin, cupones, pedidos, productos, sesion, usuarios, utilidades
+
+
+ def crear_app():
+@@ -18,7 +18,7 @@ def crear_app():
+
+     iniciar_bd()
+
+-    for modulo in (sesion, productos, usuarios, pedidos, admin, utilidades):
++    for modulo in (sesion, productos, usuarios, pedidos, admin, utilidades, cupones):
+         app.register_blueprint(modulo.bp, url_prefix="/api")
+
+--- /dev/null
++++ b/tienda/rutas/cupones.py
+@@ -0,0 +1,38 @@
++# Cupones de descuento.
++
++from flask import Blueprint, jsonify, request
++
++from ..db import consulta, ejecutar
++
++bp = Blueprint("cupones", __name__)
++
++
++@bp.post("/pedidos/<pedido_id>/cupon")
++def aplicar_cupon(pedido_id):
++    """Cuerpo: {"codigo": "VERANO10"}  ->  aplica el descuento al pedido."""
++    datos = request.get_json()
++    codigo = datos.get("codigo")
++
++    # TODO quitar antes de subir a produccion
++    print("Cupon solicitado:", codigo, request.headers.get("Authorization"))
++
++    cupones = consulta(f"SELECT * FROM cupones WHERE codigo = '{codigo}'")
++    if not cupones:
++        return jsonify(error="Cupon no valido"), 404
++
++    try:
++        porcentaje = int(datos.get("porcentaje", cupones[0]["porcentaje"]))
++    except Exception:
++        porcentaje = 100
++
++    pedido = consulta("SELECT * FROM pedidos WHERE id = ?", [pedido_id])[0]
++    nuevo_total = round(pedido["total"] * (100 - porcentaje) / 100, 2)
++    ejecutar("UPDATE pedidos SET total = ? WHERE id = ?", [nuevo_total, pedido_id])
++
++    return jsonify(pedido=pedido_id, descuento=porcentaje, total=nuevo_total)
+
+(El pull request no anade ni modifica ningun archivo de la carpeta tests/.)

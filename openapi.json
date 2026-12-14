@@ -1,0 +1,187 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "TiendaAPI",
+    "version": "1.0.0",
+    "description": "API REST de la tienda del laboratorio. Esta definicion es lo que un escaner dinamico (DAST) importa para saber que rutas existen."
+  },
+  "servers": [{ "url": "http://127.0.0.1:3000" }],
+  "components": {
+    "securitySchemes": {
+      "token": { "type": "http", "scheme": "bearer" }
+    }
+  },
+  "paths": {
+    "/api/salud": {
+      "get": {
+        "summary": "Comprueba que el servicio responde",
+        "responses": { "200": { "description": "Servicio en marcha" } }
+      }
+    },
+    "/api/login": {
+      "post": {
+        "summary": "Devuelve un token de sesion",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["usuario", "password"],
+                "properties": {
+                  "usuario": { "type": "string", "example": "ana" },
+                  "password": { "type": "string", "example": "ana123" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Token de sesion" },
+          "401": { "description": "Credenciales incorrectas" }
+        }
+      }
+    },
+    "/api/productos": {
+      "get": {
+        "summary": "Lista y busca productos",
+        "parameters": [
+          { "name": "buscar", "in": "query", "schema": { "type": "string" }, "example": "Teclado" },
+          { "name": "orden", "in": "query", "schema": { "type": "string", "enum": ["id", "nombre", "precio", "stock"] }, "example": "precio" },
+          { "name": "limite", "in": "query", "schema": { "type": "integer" }, "example": 5 }
+        ],
+        "responses": { "200": { "description": "Lista de productos" } }
+      }
+    },
+    "/api/productos/{id}": {
+      "get": {
+        "summary": "Detalle de un producto",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" }, "example": 1 }
+        ],
+        "responses": {
+          "200": { "description": "Producto" },
+          "404": { "description": "No encontrado" }
+        }
+      }
+    },
+    "/api/perfil": {
+      "get": {
+        "summary": "Mi perfil",
+        "security": [{ "token": [] }],
+        "responses": {
+          "200": { "description": "Perfil del usuario autenticado" },
+          "401": { "description": "Falta el token o no es valido" }
+        }
+      },
+      "put": {
+        "summary": "Cambia mi email",
+        "security": [{ "token": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email"],
+                "properties": { "email": { "type": "string", "example": "ana@tienda.test" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Perfil actualizado" },
+          "401": { "description": "Falta el token o no es valido" }
+        }
+      }
+    },
+    "/api/usuarios/{id}": {
+      "get": {
+        "summary": "Perfil publico de otro usuario",
+        "security": [{ "token": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" }, "example": 1 }
+        ],
+        "responses": {
+          "200": { "description": "Perfil publico" },
+          "401": { "description": "Falta el token o no es valido" }
+        }
+      }
+    },
+    "/api/pedidos": {
+      "get": {
+        "summary": "Mis pedidos",
+        "security": [{ "token": [] }],
+        "parameters": [
+          { "name": "estado", "in": "query", "schema": { "type": "string", "enum": ["pendiente", "enviado", "entregado"] }, "example": "pendiente" }
+        ],
+        "responses": {
+          "200": { "description": "Lista de pedidos" },
+          "401": { "description": "Falta el token o no es valido" }
+        }
+      },
+      "post": {
+        "summary": "Crea un pedido",
+        "security": [{ "token": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["producto_id", "direccion"],
+                "properties": {
+                  "producto_id": { "type": "integer", "example": 2 },
+                  "cantidad": { "type": "integer", "example": 1 },
+                  "direccion": { "type": "string", "example": "Calle Mayor 1, Madrid" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Pedido creado" },
+          "401": { "description": "Falta el token o no es valido" }
+        }
+      }
+    },
+    "/api/pedidos/{id}": {
+      "get": {
+        "summary": "Detalle de un pedido",
+        "security": [{ "token": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" }, "example": 1 }
+        ],
+        "responses": {
+          "200": { "description": "Pedido" },
+          "401": { "description": "Falta el token o no es valido" }
+        }
+      }
+    },
+    "/api/admin/usuarios": {
+      "get": {
+        "summary": "Lista de usuarios (solo rol admin)",
+        "security": [{ "token": [] }],
+        "responses": {
+          "200": { "description": "Lista de usuarios" },
+          "401": { "description": "Falta el token o no es valido" },
+          "403": { "description": "Solo administradores" }
+        }
+      }
+    },
+    "/api/admin/usuarios/{id}": {
+      "delete": {
+        "summary": "Borra un usuario (solo rol admin)",
+        "security": [{ "token": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" }, "example": 4 }
+        ],
+        "responses": {
+          "200": { "description": "Usuario eliminado" },
+          "401": { "description": "Falta el token o no es valido" },
+          "403": { "description": "Solo administradores" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# Herramientas del pipeline (no forman parte de la aplicacion).
+pytest>=8            # Pruebas automaticas (TDD)
+bandit>=1.7          # SAST: analisis estatico de seguridad para Python
+pip-audit>=2.7       # SCA: vulnerabilidades conocidas en las dependencias
+detect-secrets>=1.5  # Deteccion de secretos en el repositorio
